@@ -85,7 +85,7 @@ def prepare (m : Nat) : Prepared := Id.run do
       for s in masks do
         for t in masks do
           if pop m (s-s%2) + pop m (t-t%2) == a &&
-             s%2 + t%2 == b && max (pop m s) (pop m t) >= 2 then
+             s%2 + t%2 == b && decide (max (pop m s) (pop m t) >= 2) then
             choices := choices.push (s,t,rowKey m s + rowKey m t)
       if !choices.isEmpty then
         let mut arcs : Array (Array Arc) := #[]
@@ -93,7 +93,7 @@ def prepare (m : Nat) : Prepared := Id.run do
           for q in List.range pn do
             let mut grouped : Poly := empty
             for (s,t,r) in choices do
-              match jump[p]![s]!, jump[q]![t]! with
+              match (jump[p]!)[s]!, (jump[q]!)[t]! with
               | some u, some v =>
                 grouped := add grouped (r*nn+u*pn+v) 1
               | _, _ => pure ()
@@ -106,11 +106,11 @@ def prepare (m : Nat) : Prepared := Id.run do
   for p in List.range pn do
     let mut cls : Array Poly := #[empty,empty,empty,empty]
     for s in masks do
-      match jump[p]![s]! with
+      match (jump[p]!)[s]! with
       | none => pure ()
       | some u =>
         for t in masks do
-          match jump[u]![t]! with
+          match (jump[u]!)[t]! with
           | none => pure ()
           | some _ =>
             let pattern := s%2 + (if bit t 1 then 2 else 0)
@@ -126,11 +126,11 @@ def prepare (m : Nat) : Prepared := Id.run do
   for p in List.range pn do
     for q in List.range pn do
       let mut h : Poly := empty
-      for (a,x) in ends[p]![1]!.toList do
-        for (b,y) in ends[q]![2]!.toList do
+      for (a,x) in ((ends[p]!)[1]!).toList do
+        for (b,y) in ((ends[q]!)[2]!).toList do
           h := add h (a+b) (x*y)
-      for (a,x) in ends[p]![0]!.toList do
-        for (b,y) in ends[q]![3]!.toList do
+      for (a,x) in ((ends[p]!)[0]!).toList do
+        for (b,y) in ((ends[q]!)[3]!).toList do
           h := add h (a+b) (-x*y)
       terminal := terminal.push ((h.toList.filter (fun (_,c) => c != 0)).toArray)
   return {m := m, pn := pn, start := (locate (List.range m) ps 0).getD pn,
@@ -168,9 +168,11 @@ def Stats.combine (a b : Stats) : Stats :=
 def score (p : Poly) : Stats := Id.run do
   let mut s : Stats := {nodes := 1}
   for (_,v) in p.toList do
-    s := {s with positive := s.positive+(if v>0 then 1 else 0),
-      negative := s.negative+(if v<0 then 1 else 0),
-      zeros := s.zeros+(if v==0 then 1 else 0), maximum := max s.maximum v}
+    s := { s with
+      positive := s.positive + (if v > 0 then 1 else 0)
+      negative := s.negative + (if v < 0 then 1 else 0)
+      zeros := s.zeros + (if v == 0 then 1 else 0)
+      maximum := max s.maximum v }
   return s
 
 def visit (d : Prepared) : Nat → Nat → Nat → Poly → Stats
@@ -197,12 +199,12 @@ def compute (m : Nat) : Nat × Nat × Int × Stats :=
     visit d (2*m-2) 0 (2*m-2) dp)
 
 def checkFour : Bool :=
-  compute 4 == (15,17,1,{nodes := 1165, positive := 30613,
-    negative := 0, zeros := 115442, maximum := 13440 : Stats})
+  let expected : Stats := { nodes := 1165, positive := 30613, negative := 0, zeros := 115442, maximum := 13440 }
+  compute 4 == (15,17,1,expected)
 
 def checkFive : Bool :=
-  compute 5 == (52,23,1,{nodes := 5813, positive := 1995021,
-    negative := 0, zeros := 5991142, maximum := 266112000 : Stats})
+  let expected : Stats := { nodes := 5813, positive := 1995021, negative := 0, zeros := 5991142, maximum := 266112000 }
+  compute 5 == (52,23,1,expected)
 
 -- Native decision reflects Lean's own executable computation. This is
 -- not a pure kernel-reduction check and does not establish semantic
