@@ -90,4 +90,83 @@ theorem reachable_delete_edge_merge {V : Type*} (H : SimpleGraph V)
     · exact (SimpleGraph.Reachable.mono hle hau).trans (huv.reachable.trans (SimpleGraph.Reachable.mono hle hvb))
     · exact (SimpleGraph.Reachable.mono hle hav).trans (huv.symm.reachable.trans (SimpleGraph.Reachable.mono hle hub))
 
+
+/-! A component-label invariant for the graph construction. -/
+
+def Represents {V L : Type*} (G : SimpleGraph V) (lab : V → L) : Prop :=
+  ∀ a b, lab a = lab b ↔ G.Reachable a b
+
+def replaceLabel {L : Type*} [DecidableEq L] (a b x : L) : L :=
+  if x = b then a else x
+
+theorem replace_eq_iff {L : Type*} [DecidableEq L] (a b x y : L) :
+    replaceLabel a b x = replaceLabel a b y ↔
+      x=y ∨ (x=a ∧ y=b) ∨ (x=b ∧ y=a) := by
+  by_cases hx : x=b <;> by_cases hy : y=b <;>
+    simp [replaceLabel, hx, hy] <;> aesop
+
+theorem restore_delete {V : Type*} (G : SimpleGraph V) (u v : V)
+    (h : ¬ G.Adj u v) :
+    (G ⊔ SimpleGraph.fromEdgeSet {s(u,v)}).deleteEdges {s(u,v)} = G := by
+  ext a b
+  rw [SimpleGraph.deleteEdges_adj, SimpleGraph.sup_adj,
+    SimpleGraph.fromEdgeSet_adj, Set.mem_singleton_iff]
+  constructor
+  · rintro ⟨ha | ⟨he,_⟩, hn⟩
+    · exact ha
+    · exact False.elim (hn he)
+  · intro hab
+    refine ⟨Or.inl hab, ?_⟩
+    intro he
+    rcases Sym2.eq_iff.mp he with ⟨rfl,rfl⟩ | ⟨rfl,rfl⟩
+    · exact h hab
+    · exact h hab.symm
+
+theorem insert_edge_criterion {V : Type*} (G : SimpleGraph V) (u v : V)
+    (hne : u ≠ v) (hfresh : ¬ G.Adj u v) :
+    (G ⊔ SimpleGraph.fromEdgeSet {s(u,v)}).IsAcyclic ↔
+      G.IsAcyclic ∧ ¬ G.Reachable u v := by
+  let H := G ⊔ SimpleGraph.fromEdgeSet {s(u,v)}
+  have h : H.Adj u v := by
+    change (G ⊔ SimpleGraph.fromEdgeSet {s(u,v)}).Adj u v
+    rw [SimpleGraph.sup_adj, SimpleGraph.fromEdgeSet_adj]
+    exact Or.inr ⟨by simp, hne⟩
+  have hd : H.deleteEdges {s(u,v)} = G := restore_delete G u v hfresh
+  simpa only [hd] using acyclic_delete_edge_iff H u v h
+
+theorem insert_edge_labels {V L : Type*} [DecidableEq L]
+    (G : SimpleGraph V) (lab : V → L) (u v : V)
+    (hr : Represents G lab) (hne : u ≠ v) (hfresh : ¬ G.Adj u v) :
+    Represents (G ⊔ SimpleGraph.fromEdgeSet {s(u,v)})
+      (fun x => replaceLabel (lab u) (lab v) (lab x)) := by
+  let H := G ⊔ SimpleGraph.fromEdgeSet {s(u,v)}
+  have h : H.Adj u v := by
+    change (G ⊔ SimpleGraph.fromEdgeSet {s(u,v)}).Adj u v
+    rw [SimpleGraph.sup_adj, SimpleGraph.fromEdgeSet_adj]
+    exact Or.inr ⟨by simp, hne⟩
+  have hd : H.deleteEdges {s(u,v)} = G := restore_delete G u v hfresh
+  intro a b
+  change replaceLabel (lab u) (lab v) (lab a) =
+    replaceLabel (lab u) (lab v) (lab b) ↔ H.Reachable a b
+  rw [replace_eq_iff, reachable_delete_edge_merge H u v a b h, hd]
+  unfold mergedReachable
+  rw [hr a b, hr a u, hr b v, hr a v, hr b u]
+  constructor <;> intro h'
+  · rcases h' with h' | ⟨ha,hb⟩ | ⟨ha,hb⟩
+    · exact Or.inl h'
+    · exact Or.inr (Or.inl ⟨ha,hb.symm⟩)
+    · exact Or.inr (Or.inr ⟨ha,hb.symm⟩)
+  · rcases h' with h' | ⟨ha,hb⟩ | ⟨ha,hb⟩
+    · exact Or.inl h'
+    · exact Or.inr (Or.inl ⟨ha,hb.symm⟩)
+    · exact Or.inr (Or.inr ⟨ha,hb.symm⟩)
+
+theorem insert_edge_scan_step {V L : Type*} [DecidableEq L]
+    (G : SimpleGraph V) (lab : V → L) (u v : V)
+    (hr : Represents G lab) (ha : G.IsAcyclic)
+    (hne : u ≠ v) (hfresh : ¬ G.Adj u v) :
+    (G ⊔ SimpleGraph.fromEdgeSet {s(u,v)}).IsAcyclic ↔ lab u ≠ lab v := by
+  rw [insert_edge_criterion G u v hne hfresh, ← hr u v]
+  simp [ha]
+
 end Arboreal.Graph
