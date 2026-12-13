@@ -1,4 +1,5 @@
 import Mathlib
+import Arboreal.FiniteCertificate
 
 /-!
 Algebraic, block-count, active-column budget and width-two recurrence layers.
