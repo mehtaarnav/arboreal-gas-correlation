@@ -1,6 +1,7 @@
 import Mathlib
 import Arboreal.FiniteCertificate
 import Arboreal.Expansion
+import Arboreal.Graph
 
 /-!
 Algebraic, block-count, active-column budget and width-two recurrence layers.
