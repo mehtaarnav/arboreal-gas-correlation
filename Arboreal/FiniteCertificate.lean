@@ -133,8 +133,13 @@ def prepare (m : Nat) : Prepared := Id.run do
         for (b,y) in ((ends[q]!)[3]!).toList do
           h := add h (a+b) (-x*y)
       terminal := terminal.push ((h.toList.filter (fun (_,c) => c != 0)).toArray)
-  return {m := m, pn := pn, start := (locate (List.range m) ps 0).getD pn,
-    stride := stride, profiles := profiles, terminal := terminal}
+  return {
+    m := m
+    pn := pn
+    start := (locate (List.range m) ps 0).getD pn
+    stride := stride
+    profiles := profiles
+    terminal := terminal }
 
 def advance (d : Prepared) (dp : Poly) (p : Profile) : Poly := Id.run do
   let nn := d.pn*d.pn
