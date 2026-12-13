@@ -1,0 +1,32 @@
+name: Research verification
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  exact:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Checked coefficient certificate
+        run: |
+          g++ -std=c++17 -O3 certificate.cpp -o certificate
+          ./certificate 4
+          ./certificate 5
+      - name: Independent certificate
+        run: |
+          g++ -std=c++17 -O3 independent.cpp -o independent
+          ./independent
+      - name: Exact graph controls
+        run: python3 controls.py
+  lean-algebra:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: leanprover/lean-action@v1
+        with:
+          use-mathlib-cache: true
