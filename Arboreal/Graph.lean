@@ -28,7 +28,7 @@ theorem acyclic_delete_edge_iff {V : Type*} (H : SimpleGraph V)
     have hsub : ∀ e, e ∈ p.edges → e ∈ (H.deleteEdges {s(u,v)}).edgeSet := by
       intro e he
       rw [SimpleGraph.edgeSet_deleteEdges]
-      refine ⟨p.edges_subset_edgeSet e he, ?_⟩
+      refine ⟨p.edges_subset_edgeSet he, ?_⟩
       intro hmem
       have heq : e = s(u,v) := Set.mem_singleton_iff.mp hmem
       exact hnot (heq ▸ he)
