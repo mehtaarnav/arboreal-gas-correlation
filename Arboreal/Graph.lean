@@ -43,7 +43,7 @@ def mergedReachable {V : Type*} (G : SimpleGraph V) (u v a b : V) : Prop :=
 
 theorem merged_refl {V : Type*} (G : SimpleGraph V) (u v a : V) :
     mergedReachable G u v a a :=
-  Or.inl (SimpleGraph.Reachable.refl _ _)
+  Or.inl (SimpleGraph.Reachable.refl _)
 
 theorem merged_trans {V : Type*} (G : SimpleGraph V) (u v a b c : V)
     (hab : mergedReachable G u v a b) (hbc : mergedReachable G u v b c) :
@@ -72,8 +72,8 @@ theorem reachable_delete_edge_merge {V : Type*} (H : SimpleGraph V)
     intro x y hxy
     by_cases he : s(x,y) = s(u,v)
     · rcases Sym2.eq_iff.mp he with ⟨rfl,rfl⟩ | ⟨rfl,rfl⟩
-      · exact Or.inr (Or.inl ⟨SimpleGraph.Reachable.refl _ _, SimpleGraph.Reachable.refl _ _⟩)
-      · exact Or.inr (Or.inr ⟨SimpleGraph.Reachable.refl _ _, SimpleGraph.Reachable.refl _ _⟩)
+      · exact Or.inr (Or.inl ⟨SimpleGraph.Reachable.refl _, SimpleGraph.Reachable.refl _⟩)
+      · exact Or.inr (Or.inr ⟨SimpleGraph.Reachable.refl _, SimpleGraph.Reachable.refl _⟩)
     · have hg : G.Adj x y := by
         change (H.deleteEdges {s(u,v)}).Adj x y
         exact SimpleGraph.deleteEdges_adj.mpr ⟨hxy, by simpa using he⟩
@@ -86,8 +86,8 @@ theorem reachable_delete_edge_merge {V : Type*} (H : SimpleGraph V)
       exact merged_trans G u v _ _ _ (hadj _ _ hxy) ih
   · intro h
     rcases h with h | ⟨hau,hvb⟩ | ⟨hav,hub⟩
-    · exact h.mono hle
-    · exact (hau.mono hle).trans (huv.reachable.trans (hvb.mono hle))
-    · exact (hav.mono hle).trans (huv.symm.reachable.trans (hub.mono hle))
+    · exact SimpleGraph.Reachable.mono hle h
+    · exact (SimpleGraph.Reachable.mono hle hau).trans (huv.reachable.trans (SimpleGraph.Reachable.mono hle hvb))
+    · exact (SimpleGraph.Reachable.mono hle hav).trans (huv.symm.reachable.trans (SimpleGraph.Reachable.mono hle hub))
 
 end Arboreal.Graph
